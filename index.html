@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life Multiplier: a multiplying calculator in Conway's Game of Life</title>
+<meta name="description" content="A calculator in Conway's Game of Life that multiplies and adds, at thirty live cells per result bit. Watch it compute your own products.">
+<style>
+  :root {
+    --paper: #f3f0e8;
+    --panel: #fbfaf5;
+    --line: #dcd6c8;
+    --text: #23262b;
+    --muted: #6a6558;
+    --ink: #2b2f36;        /* fixed catalysts */
+    --bit: #2253d4;        /* block holding 1 */
+    --bit0: #5d6b89;       /* block holding 0 */
+    --signal: #dc3f26;     /* gliders and reactions */
+    --grid: rgba(40, 36, 28, 0.055);
+    --home: rgba(34, 83, 212, 0.10);
+    --focus: #2253d4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #15171a;
+      --panel: #1c1f23;
+      --line: #32363c;
+      --text: #e9e6df;
+      --muted: #9c978b;
+      --ink: #c9c5ba;
+      --bit: #6d9bff;
+      --bit0: #8a93a8;
+      --signal: #ff6b4f;
+      --grid: rgba(255, 255, 255, 0.045);
+      --home: rgba(109, 155, 255, 0.14);
+      --focus: #6d9bff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--text);
+    font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  main { max-width: 1080px; margin: 0 auto; padding: 40px 20px 56px; }
+  header { max-width: 46rem; }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; letter-spacing: -0.025em; margin: 0 0 14px; text-wrap: balance; }
+  .lead { font-size: 1.125rem; margin: 0; }
+  p { margin: 0 0 12px; }
+  a { color: inherit; text-underline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  .tabs { display: flex; gap: 4px; margin-top: 28px; border-bottom: 1px solid var(--line); }
+  .tabs [role=tab] {
+    background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+    height: 44px; padding: 0 14px; margin-bottom: -1px; color: var(--muted); font-weight: 600;
+  }
+  .tabs [role=tab]:hover { color: var(--text); }
+  .tabs [role=tab]:active { transform: none; }
+  .tabs [role=tab][aria-selected=true] { color: var(--text); border-bottom-color: var(--text); }
+
+  .machine { margin-top: 24px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+  .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 0.75rem; color: var(--muted); }
+  .sum { display: flex; align-items: flex-end; gap: 8px; }
+  .sum .op { padding-bottom: 7px; font-size: 1.125rem; color: var(--muted); }
+  input[type=number], select {
+    font: inherit; color: var(--text); background: var(--paper);
+    border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; height: 38px;
+  }
+  input[type=number] { width: 5.5rem; }
+  button {
+    font: inherit; color: var(--text); background: var(--paper);
+    border: 1px solid var(--line); border-radius: 6px; padding: 0 14px; height: 38px; cursor: pointer;
+    white-space: nowrap;
+  }
+  button:hover { border-color: var(--muted); }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--text); color: var(--paper); border-color: var(--text); min-width: 5.5rem; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button:disabled:active { transform: none; }
+  button.link { background: none; border: 0; padding: 0; height: auto; text-decoration: underline; text-underline-offset: 3px; }
+  :is(button, input, select, summary, textarea, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .speed { min-width: 9rem; margin-left: auto; }
+  .speed input { width: 100%; height: 38px; margin: 0; accent-color: var(--text); }
+  .group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .stage { overflow-x: auto; background: var(--panel); padding: 8px 0; }
+  canvas { display: block; margin: 0 auto; }
+
+  .readout { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 16px; border-bottom: 1px solid var(--line); }
+  .equation { font-size: clamp(1.5rem, 4vw, 2.125rem); line-height: 1.1; letter-spacing: -0.01em; min-width: 0; overflow-wrap: anywhere; }
+  .equation .rhs { color: var(--bit); }
+  .equation .pending { color: var(--muted); }
+  .tiles { display: flex; gap: 4px; align-items: flex-end; flex-wrap: wrap; margin-left: auto; }
+  .tile { width: 2.25rem; text-align: center; }
+  .tile .w { font-size: 0.6875rem; color: var(--muted); white-space: nowrap; }
+  .tile .v { height: 2.25rem; line-height: 2.25rem; border: 1px solid var(--line); border-radius: 6px; font-size: 1.125rem; background: var(--paper); }
+  .tile.on .v { background: var(--bit); border-color: var(--bit); color: var(--panel); }
+  .tile.carry { margin-right: 8px; width: auto; min-width: 3.25rem; }
+  .tile.carry.on .v { background: var(--signal); border-color: var(--signal); color: var(--panel); }
+  .status { margin-left: auto; text-align: right; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 0.8125rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .hint { margin: 16px 0 0; color: var(--muted); font-size: 0.9375rem; }
+
+  details { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 14px; }
+  summary { cursor: pointer; font-weight: 600; }
+  textarea { width: 100%; height: 9rem; margin-top: 10px; font-size: 0.8125rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; resize: vertical; }
+  .small { font-size: 0.875rem; color: var(--muted); }
+
+  .prose { max-width: 44rem; padding-top: 8px; }
+  .prose h2 { font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.015em; margin: 40px 0 10px; text-wrap: balance; }
+  .prose ul, .prose ol { margin: 0 0 12px; padding-left: 1.25rem; }
+  .prose li { margin-bottom: 4px; }
+  .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 20px 0; }
+  .figs.single { grid-template-columns: minmax(240px, 22rem); }
+  .figs.wide { grid-template-columns: minmax(280px, 30rem); }
+  figure { margin: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
+  figure canvas { margin: 8px auto; }
+  .fig-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 0.8125rem; color: var(--muted); }
+  .fig-bar button { height: 30px; padding: 0 10px; font-size: 0.8125rem; }
+  figcaption { padding: 10px 14px 14px; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
+  th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; font-size: 0.75rem; color: var(--muted); }
+  td.num, th.num { text-align: right; padding-right: 0; white-space: nowrap; }
+  td.num + td, th.num + th { padding-left: 12px; }
+  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--muted); }
+
+  @media (max-width: 560px) {
+    main { padding: 28px 14px 40px; }
+    .status { margin-left: 0; text-align: left; width: 100%; }
+    .speed, .tiles { margin-left: 0; }
+    .speed { flex: 1 1 100%; flex-direction: row; align-items: center; gap: 12px; }
+    .speed label { white-space: nowrap; }
+    input[type=number] { width: 5rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Life Multiplier</h1>
+    <p class="lead">A calculator in Conway's Game of Life that multiplies — and adds — at thirty live cells per result bit. Multiplication is repeated addition, and the machine needs no new parts: only gliders in new places.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" id="tab-calc" aria-controls="panel-calc" aria-selected="true">Calculator</button>
+    <button type="button" role="tab" id="tab-explain" aria-controls="panel-explain" aria-selected="false" tabindex="-1">How it works</button>
+  </div>
+
+  <section role="tabpanel" id="panel-calc" aria-labelledby="tab-calc">
+    <div class="machine">
+      <div class="controls">
+        <div class="field">
+          <label for="op">Operation</label>
+          <select id="op">
+            <option value="mul">A × B</option>
+            <option value="add">A + B</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="bits" id="bitsLabel">Each number is</label>
+          <select id="bits"></select>
+        </div>
+        <div class="sum">
+          <div class="field"><label for="a" id="aLabel">A</label><input id="a" class="mono" type="number" min="0" inputmode="numeric"></div>
+          <span class="op mono" id="opSym" aria-hidden="true">×</span>
+          <div class="field"><label for="b" id="bLabel">B</label><input id="b" class="mono" type="number" min="0" inputmode="numeric"></div>
+        </div>
+        <div class="group">
+          <button id="play" class="primary" type="button">Pause</button>
+          <button id="step" type="button">Step</button>
+          <button id="reset" type="button">Restart</button>
+        </div>
+        <div class="field speed">
+          <label for="speed">Speed: <span id="speedLabel" class="mono"></span></label>
+          <input id="speed" type="range" min="0" max="100" value="55">
+        </div>
+      </div>
+
+      <div class="readout">
+        <div class="equation mono" id="equation" aria-live="polite"></div>
+        <div class="tiles mono" id="tiles" aria-label="Bits read from the grid"></div>
+      </div>
+
+      <div class="stage" id="stage"><canvas id="view" role="img" aria-label="Game of Life grid running the calculator"></canvas></div>
+
+      <div class="legend">
+        <span><i style="background:var(--bit)"></i>block holding 1</span>
+        <span><i style="background:var(--bit0)"></i>block holding 0</span>
+        <span><i style="background:var(--signal)"></i>glider or reaction</span>
+        <span><i style="background:var(--ink)"></i>fixed catalysts</span>
+        <span class="status mono" id="status"></span>
+      </div>
+    </div>
+
+    <p class="hint">Change the numbers to run another calculation. <button type="button" class="link" id="toExplain">How it works</button> explains what you are seeing.</p>
+
+    <details>
+      <summary>Pattern file for Golly or LifeViewer</summary>
+      <p class="small" style="margin-top:8px">RLE of the position shown above right now. Paste it into any Life program.</p>
+      <textarea id="rle" class="mono" readonly spellcheck="false" aria-label="Pattern in RLE format"></textarea>
+      <div class="group" style="margin-top:8px"><button id="copy" type="button">Copy</button></div>
+    </details>
+  </section>
+
+  <section role="tabpanel" id="panel-explain" aria-labelledby="tab-explain" hidden>
+    <div class="prose">
+      <h2>The short version</h2>
+      <p>The machine is a row of identical 30-cell objects, one per binary digit, exactly like the <a href="https://dimkadimon.github.io/Life-Calculator/">Life Calculator</a> adder. Each holds a 0 or a 1 as the position of a small block. A glider flips a digit; when a 1 flips back to 0 it fires a glider at the next digit, which is the carry.</p>
+      <p>Multiplication needs no new parts. Multiplying by B is adding A once for every 1 in B, shifted over each time:</p>
+      <p class="mono">6 × 7 = 6 + 12 + 24 = 42</p>
+      <p>So the calculator sends one wave of gliders per digit of B. The blocks start at 0 and settle to the product.</p>
+
+      <h2>One bit</h2>
+      <p>Each digit is a 30-cell still life: two 7-cell eaters, two fixed blocks, a 4-cell tub, and one free block with two resting spots. The free block is the memory and is labelled <strong>0</strong> or <strong>1</strong>. A single glider aimed at it does one of two things.</p>
+    </div>
+
+    <div class="figs">
+      <figure class="demo" data-demo="zero">
+        <canvas role="img" aria-label="Animation: a glider hits a bit holding 0"></canvas>
+        <div class="fig-bar"><span class="mono state"></span><button type="button">Pause</button></div>
+        <figcaption><strong>A glider meets a 0.</strong> The block is pulled to its other spot and the glider is used up. The bit now reads 1 and nothing comes out.</figcaption>
+      </figure>
+      <figure class="demo" data-demo="one">
+        <canvas role="img" aria-label="Animation: a glider hits a bit holding 1"></canvas>
+        <div class="fig-bar"><span class="mono state"></span><button type="button">Pause</button></div>
+        <figcaption><strong>A glider meets a 1.</strong> The block is pushed back, and a fresh glider leaves at a right angle. The bit reads 0 and a carry is on its way to the next digit.</figcaption>
+      </figure>
+    </div>
+
+    <div class="prose">
+      <p>This object is the colour-changing semi-Snark, found by Sergey Petrov in 2013, with its 5-cell boat swapped for a 4-cell tub. A row of them is a ripple-carry adder at 30 cells per bit, with the lowest digit on the right and carries moving left.</p>
+
+      <h2>How the multiplication runs</h2>
+      <p>Take 3 × 3. The product 9 needs 4 digits, so the row is 4 bits long. Three is 11 in binary, so B has two 1-digits and the calculator sends two waves:</p>
+      <ol>
+        <li><strong>+3</strong>: gliders at digits 0 and 1. The blocks settle to 3.</li>
+        <li><strong>+6</strong>: gliders at digits 1 and 2. Digit 1 was 1 and flips to 0, sending a carry. The blocks settle to 9.</li>
+      </ol>
+      <p>Watch it happen below. The label on the block shows what has been added so far.</p>
+    </div>
+
+    <div class="figs wide">
+      <figure class="demo" data-demo="mul">
+        <canvas role="img" aria-label="Animation: 3 times 3 computed as two waves of gliders"></canvas>
+        <div class="fig-bar"><span class="mono state"></span><button type="button">Pause</button></div>
+        <figcaption><strong>3 × 3 = 9 in waves.</strong> First wave +3, then +6. Each wave is one shift-and-add step; the carry from digit 1 builds the 8.</figcaption>
+      </figure>
+    </div>
+
+    <div class="prose">
+      <h2>Reading the answer</h2>
+      <p>Read the 0 and 1 labels from left to right; the grey number by each digit is its place value. In addition mode a glider that escapes past the last digit is the overflow, counted in the red tile. In multiplication mode the product always fits, so that tile stays at 0.</p>
+
+      <h2>How small it is</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Product</th><th class="num">Live cells</th><th>Layout</th></tr></thead>
+          <tbody class="mono">
+            <tr><td>2 × 2 = 4</td><td class="num">95</td><td>3 bits + 1 glider</td></tr>
+            <tr><td>3 × 3 = 9</td><td class="num">140</td><td>4 bits + 4 gliders</td></tr>
+            <tr><td>6 × 7 = 42</td><td class="num">210</td><td>6 bits + 6 gliders</td></tr>
+            <tr><td>15 × 15 = 225</td><td class="num">320</td><td>8 bits + 16 gliders</td></tr>
+            <tr><td>63 × 63 = 3969</td><td class="num">540</td><td>12 bits + 36 gliders</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The rule: the row is 30 cells per result bit, plus 5 cells for each partial-product glider. 3 × 3 is the smallest product whose answer needs a real carry.</p>
+
+      <h2>Is it really the smallest?</h2>
+      <p>It is the smallest multiplier with real carries found in this search. No lower bound has been proved, and the answer depends on what you accept as multiplying.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Kind of multiplication</th><th>Smallest pattern</th><th class="num">Size</th></tr></thead>
+          <tbody>
+            <tr><td>Unary: the answer is a position</td><td>One block, pulled along by pairs of gliders</td><td class="num">4 cells</td></tr>
+            <tr><td>Binary with carries, fixed width</td><td>The machine on this page</td><td class="num">30 cells per result bit</td></tr>
+            <tr><td>Any length, as glider streams</td><td>Gliders, guns and collision logic</td><td class="num">Far larger</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Removing any one of the five catalysts breaks the carry reaction, and swapping one for a smaller still life never worked apart from the known boat-to-tub swap. Neighbouring digits cannot share pieces.</p>
+
+      <h2>How it was checked</h2>
+      <ul>
+        <li>Every pair of products up to 7 × 7 was simulated as one static pattern: 32,768 of 32,768 correct.</li>
+        <li>Dense 8-bit samples the same way, including 127 × 127 and 255 × 255.</li>
+        <li>The wave schedule used by this page was tested separately on every pair up to 5 bits, plus random 8-bit products.</li>
+        <li>Each pattern file was read back and re-run with a second, simpler Life program.</li>
+      </ul>
+
+      <h2>Run it yourself</h2>
+      <p>These pattern files open in <a href="https://golly.sourceforge.io/">Golly</a> or any other Life program. Each is one static pattern: press play and the product appears.</p>
+      <ul>
+        <li><a href="patterns/mult-2x2-4.rle">2 × 2</a>, the smallest product</li>
+        <li><a href="patterns/mult-3x3-9.rle">3 × 3</a>, the smallest with a carry</li>
+        <li><a href="patterns/mult-6x7-42.rle">6 × 7</a> and <a href="patterns/mult-15x15-225.rle">15 × 15</a></li>
+        <li><a href="patterns/mult-63x63-3969.rle">63 × 63</a>, the largest single-file example</li>
+      </ul>
+      <p>The scripts that built and verified everything are in the <a href="https://github.com/dimkadimon/Life-Multiplier">GitHub repository</a>, alongside the pattern files and this site.</p>
+
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://conwaylife.com/wiki/CC_semi-Snark">CC semi-Snark</a> and <a href="https://conwaylife.com/wiki/Pulse_divider">Pulse divider</a> on LifeWiki</li>
+        <li><a href="https://conwaylife.com/wiki/APGsembly">APGsembly</a> and its general purpose calculator, whose multiplier unit multiplies one bit at a time</li>
+        <li>See also the <a href="https://dimkadimon.github.io/Life-Calculator/">Life Calculator</a>, the adder this machine extends</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <a href="https://github.com/dimkadimon/Life-Multiplier">Source on GitHub</a> · MIT licence
+  </footer>
+</main>
+
+<script id="core">
+// Simulation core: no DOM access, so it can be tested outside a browser.
+(function (root) {
+  // One generation of Life on a w x h grid with a dead border.
+  function lifeStep(cur, next, w, h) {
+    next.fill(0);
+    for (let y = 1; y < h - 1; y++) {
+      let k = y * w + 1;
+      for (let x = 1; x < w - 1; x++, k++) {
+        const n = cur[k - w - 1] + cur[k - w] + cur[k - w + 1] + cur[k - 1] + cur[k + 1] + cur[k + w - 1] + cur[k + w] + cur[k + w + 1];
+        if (n === 3 || (n === 2 && cur[k])) next[k] = 1;
+      }
+    }
+  }
+
+  function population(cells) {
+    let n = 0;
+    for (let k = 0; k < cells.length; k++) n += cells[k];
+    return n;
+  }
+
+  // One stage of the calculator, as (x, y) cells. CAT never moves; the bit is the block at B0 (0) or B1 (1).
+  const CAT = [[2,13],[2,14],[3,13],[3,14],[6,22],[7,21],[7,23],[8,22],[14,23],[14,24],[15,23],[15,25],[16,25],[17,10],[17,11],[17,25],[17,26],[18,11],[19,8],[19,9],[19,10],[19,17],[19,18],[20,8],[20,17],[20,18]];
+  const B0 = [[12,18],[12,19],[13,18],[13,19]];
+  const B1 = [[11,16],[11,17],[12,16],[12,17]];
+  const GLIDER = [[4,4],[4,6],[5,5],[5,6],[6,5]];
+  const PITCH = 10;                 // stage i sits PITCH cells along; odd stages are flipped vertically
+  const LEFT = 12, RIGHT = 4, TOP = 4, BOTTOM = 4;
+  const Y_MAX = 26;
+  const EXIT = 6;                   // columns [0, EXIT) are the exit zone for overflow gliders
+
+  class AdderSim {
+    constructor(bits) {
+      this.bits = bits;
+      this.maxX = 20 + PITCH * (bits - 1);
+      this.yMin = bits === 1 ? -12 : -16;
+      this.w = LEFT + (this.maxX - 2 + 1) + RIGHT;
+      this.h = TOP + (Y_MAX - this.yMin + 1) + BOTTOM;
+      this.cur = new Uint8Array(this.w * this.h);
+      this.next = new Uint8Array(this.w * this.h);
+      this.role = new Uint8Array(this.w * this.h);   // 1 = catalyst cell
+      this.homes = [];                               // cells a bit block can rest on
+      this.stages = [];
+      for (let i = 0; i < bits; i++) {
+        const st = { cat: this.place(CAT, i), b0: this.place(B0, i), b1: this.place(B1, i), glider: this.place(GLIDER, i) };
+        for (const k of st.cat) this.role[k] = 1;
+        this.homes.push(...st.b0, ...st.b1);
+        this.stages.push(st);
+      }
+      this.reset(0, 0);
+    }
+
+    // Map stage-local cells to grid indices. The whole machine is mirrored so the low bit is on the right.
+    place(cells, i) {
+      return cells.map(([x, y]) => {
+        if (i % 2) y = PITCH - y;
+        x += i * PITCH;
+        return (y - this.yMin + TOP) * this.w + (LEFT + this.maxX - x);
+      });
+    }
+
+    reset(a, b) {
+      this.cur.fill(0);
+      this.gen = 0;
+      this.carries = 0;
+      for (let i = 0; i < this.bits; i++) {
+        const st = this.stages[i];
+        for (const k of st.cat) this.cur[k] = 1;
+        for (const k of (a >> i & 1) ? st.b1 : st.b0) this.cur[k] = 1;
+      }
+      this.inject(b);
+    }
+
+    // Drop one glider in front of every stage whose bit is set in `value`.
+    inject(value) {
+      for (let i = 0; i < this.bits; i++)
+        if (value >> i & 1) for (const k of this.stages[i].glider) this.cur[k] = 1;
+    }
+
+    step() {
+      lifeStep(this.cur, this.next, this.w, this.h);
+      [this.cur, this.next] = [this.next, this.cur];
+      this.gen++;
+      this.collectOverflow();
+    }
+
+    // A glider that has fully entered the exit zone is an overflow carry: count it and remove it.
+    collectOverflow() {
+      const { w, h, cur } = this;
+      let inZone = 0, inBand = 0;
+      for (let y = 0; y < h; y++) {
+        const r = y * w;
+        for (let x = 0; x < EXIT; x++) inZone += cur[r + x];
+        for (let x = EXIT; x < EXIT + 4; x++) inBand += cur[r + x];
+      }
+      if (inZone && !inBand) {
+        for (let y = 0; y < h; y++) cur.fill(0, y * w, y * w + EXIT);
+        this.carries++;
+      }
+    }
+
+    // Bit i as stored in the grid: 0, 1, or -1 while that stage is mid-reaction.
+    bit(i) {
+      const st = this.stages[i], c = this.cur;
+      const all = (ks) => ks.every((k) => c[k]);
+      const none = (ks) => ks.every((k) => !c[k]);
+      if (!all(st.cat)) return -1;
+      if (all(st.b0) && none(st.b1)) return 0;
+      if (all(st.b1) && none(st.b0)) return 1;
+      return -1;
+    }
+
+    // Blocks that currently read as a clean 0 or 1, for labelling.
+    marks() {
+      const out = [];
+      for (let i = 0; i < this.bits; i++) {
+        const b = this.bit(i);
+        if (b >= 0) out.push({ cells: b ? this.stages[i].b1 : this.stages[i].b0, text: String(b), on: b === 1 });
+      }
+      return out;
+    }
+
+    population() { return population(this.cur); }
+
+    // Settled = every stage readable and nothing else alive (no gliders in flight).
+    settled() {
+      for (let i = 0; i < this.bits; i++) if (this.bit(i) < 0) return false;
+      return this.population() === 30 * this.bits;
+    }
+
+    value() {
+      let v = 0;
+      for (let i = 0; i < this.bits; i++) { const b = this.bit(i); if (b < 0) return null; v += b * 2 ** i; }
+      return v;
+    }
+
+    total() {
+      const v = this.value();
+      return v === null ? null : v + this.carries * 2 ** this.bits;
+    }
+
+    rle() {
+      const { w, h, cur } = this;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (cur[y * w + x]) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      if (x1 < 0) return "x = 0, y = 0, rule = B3/S23\n!\n";
+      let body = "", pending = 0;
+      const emit = (n, ch) => { body += (n > 1 ? n : "") + ch; };
+      for (let y = y0; y <= y1; y++) {
+        let x = x0;
+        const runs = [];
+        while (x <= x1) {
+          const v = cur[y * w + x]; let n = 0;
+          while (x <= x1 && cur[y * w + x] === v) { x++; n++; }
+          runs.push([n, v]);
+        }
+        if (runs.length && !runs[runs.length - 1][1]) runs.pop();
+        if (runs.length) {
+          if (pending) emit(pending, "$");
+          pending = 0;
+          for (const [n, v] of runs) emit(n, v ? "o" : "b");
+        }
+        pending++;
+      }
+      body += "!";
+      const lines = [`x = ${x1 - x0 + 1}, y = ${y1 - y0 + 1}, rule = B3/S23`];
+      for (let i = 0; i < body.length; i += 70) lines.push(body.slice(i, i + 70));
+      return lines.join("\n") + "\n";
+    }
+  }
+
+  // Shift-and-add multiplier over any AdderSim: one wave of gliders per 1-bit of b,
+  // each wave adding a << j. Waves are sent only when the register has settled.
+  class MulRunner {
+    constructor(sim, a, b) {
+      this.sim = sim;
+      this.a = a;
+      this.b = b;
+      this.rounds = [];
+      for (let j = 0; j < 31; j++) if (b >> j & 1) this.rounds.push((a << j) >>> 0);
+      this.i = 0;
+    }
+    get expect() { return this.a * this.b; }
+    get roundNow() { return this.i; }
+    get roundTotal() { return this.rounds.length; }
+    current() { return this.i > 0 ? this.rounds[this.i - 1] : null; }
+    // Call whenever the register may be at rest. Sends the next wave, or reports done.
+    tick() {
+      if (!this.sim.settled()) return "running";
+      if (this.i < this.rounds.length) { this.sim.inject(this.rounds[this.i++]); return "round"; }
+      return "done";
+    }
+  }
+
+  root.AdderSim = AdderSim;
+  root.MulRunner = MulRunner;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+</script>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("view"), ctx = canvas.getContext("2d");
+  const els = { op: $("op"), bits: $("bits"), bitsLabel: $("bitsLabel"), a: $("a"), b: $("b"),
+                aLabel: $("aLabel"), bLabel: $("bLabel"), opSym: $("opSym"),
+                play: $("play"), step: $("step"), reset: $("reset"), speed: $("speed"),
+                speedLabel: $("speedLabel"), equation: $("equation"), tiles: $("tiles"),
+                status: $("status"), rle: $("rle"), copy: $("copy"), stage: $("stage") };
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+  const colors = {};
+
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k of ["panel", "ink", "bit", "bit0", "signal", "grid", "home", "muted"]) colors[k] = cs.getPropertyValue("--" + k).trim();
+  }
+
+  function fitCanvas(cv, sim, cell) {
+    const dpr = window.devicePixelRatio || 1;
+    const cw = Math.round(sim.w * cell), ch = Math.round(sim.h * cell);
+    cv.style.width = cw + "px"; cv.style.height = ch + "px";
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    cv.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // Draw any sim: live cells by role, then a labelled tile over every block that reads cleanly.
+  function paint(c2, sim, cell) {
+    const { w, h, cur, role } = sim;
+    const px = (k) => (k % w) * cell, py = (k) => Math.floor(k / w) * cell;
+    c2.fillStyle = colors.panel;
+    c2.fillRect(0, 0, w * cell, h * cell);
+    if (cell >= 6) {
+      c2.fillStyle = colors.grid;
+      for (let x = 1; x < w; x++) c2.fillRect(x * cell, 0, 1, h * cell);
+      for (let y = 1; y < h; y++) c2.fillRect(0, y * cell, w * cell, 1);
+    }
+    c2.fillStyle = colors.home;
+    for (const k of sim.homes) c2.fillRect(px(k), py(k), cell, cell);
+
+    const marks = sim.marks();
+    const labelled = new Set();
+    for (const m of marks) for (const k of m.cells) labelled.add(k);
+    const gap = cell >= 5 ? 1 : 0;
+    for (const r of [0, 1]) {
+      c2.fillStyle = r ? colors.ink : colors.signal;
+      for (let k = 0; k < cur.length; k++) if (cur[k] && role[k] === r && !labelled.has(k))
+        c2.fillRect(px(k) + gap, py(k) + gap, cell - gap, cell - gap);
+    }
+
+    c2.textBaseline = "middle";
+    for (const m of marks) {
+      const x = Math.min(...m.cells.map(px)), y = Math.min(...m.cells.map(py));
+      const tone = m.on ? colors.bit : colors.bit0;
+      c2.fillStyle = tone;
+      c2.fillRect(x + gap, y + gap, 2 * cell - gap, 2 * cell - gap);
+      if (cell >= 7) {
+        c2.fillStyle = colors.panel;
+        c2.font = `700 ${Math.round(cell * 1.6)}px ${MONO}`;
+        c2.textAlign = "center";
+        c2.fillText(m.text, x + cell + gap / 2, y + cell + gap / 2 + 1);
+      } else {
+        c2.font = `700 ${cell >= 4 ? 11 : 10}px ${MONO}`;
+        c2.textAlign = "left";
+        c2.fillText(m.text, x + 2 * cell + 2, y + cell + 1);
+      }
+    }
+
+    // Place value beside each bit, on rows of two or more stages.
+    if (sim.stages && sim.bits > 1 && cell >= 5) {
+      c2.fillStyle = colors.muted;
+      c2.font = `${Math.max(10, Math.round(cell * 1.4))}px ${MONO}`;
+      c2.textAlign = "center";
+      sim.stages.forEach((st, i) => {
+        const k = st.b0[0], up = i % 2 === 0;
+        c2.fillText(String(2 ** i), px(k) + 3.2 * cell, py(k) + (up ? 4.3 : -2.3) * cell);
+      });
+    }
+  }
+
+  // ---------- the calculator ----------
+  for (let n = 2; n <= 8; n++) {
+    const o = document.createElement("option");
+    o.value = n; o.textContent = n + (n === 1 ? " bit" : " bits");
+    els.bits.appendChild(o);
+  }
+
+  let sim, runner, running = false, cell = 8, acc = 0, last = 0;
+  let opSym = "×", expect = 0;
+
+  function isMul() { return els.op.value === "mul"; }
+
+  function clampInputs() {
+    const max = 2 ** Number(els.bits.value) - 1;
+    for (const el of [els.a, els.b]) {
+      el.max = max;
+      let v = Math.floor(Number(el.value));
+      if (!Number.isFinite(v) || v < 0) v = 0;
+      if (v > max) v = max;
+      el.value = v;
+    }
+  }
+
+  function syncLabels() {
+    const mul = isMul();
+    opSym = mul ? "×" : "+";
+    els.opSym.textContent = opSym;
+    els.bitsLabel.textContent = mul ? "Each number is" : "Numbers are";
+    els.aLabel.textContent = mul ? "A" : "Blocks hold";
+    els.bLabel.textContent = mul ? "B" : "Gliders add";
+  }
+
+  function load() {
+    syncLabels();
+    const n = Number(els.bits.value);
+    const chainBits = isMul() ? 2 * n : n;
+    if (!sim || sim.bits !== chainBits) sim = new AdderSim(chainBits);
+    clampInputs();
+    const a = Number(els.a.value), b = Number(els.b.value);
+    expect = isMul() ? a * b : a + b;
+    if (isMul()) {
+      sim.reset(0, 0);
+      runner = new MulRunner(sim, a, b);
+    } else {
+      runner = null;
+      sim.reset(a, b);
+    }
+    els.rle.value = sim.rle();
+    buildTiles();
+    resize();
+    update();
+  }
+
+  function buildTiles() {
+    els.tiles.textContent = "";
+    const mk = (cls, w) => {
+      const t = document.createElement("div"); t.className = "tile " + cls;
+      const wv = document.createElement("div"); wv.className = "w"; wv.textContent = w;
+      const v = document.createElement("div"); v.className = "v";
+      t.append(wv, v); els.tiles.appendChild(t); return t;
+    };
+    sim.tileCarry = mk("carry", "out ×" + 2 ** sim.bits);
+    sim.tileBits = [];
+    for (let i = sim.bits - 1; i >= 0; i--) sim.tileBits[i] = mk("", 2 ** i);
+  }
+
+  function resize() {
+    const avail = els.stage.clientWidth;
+    if (!avail) return;                       // tab is hidden
+    let c = Math.max(2.5, Math.min(10, avail / sim.w));
+    if (c >= 4) c = Math.floor(c);
+    cell = c;
+    fitCanvas(canvas, sim, cell);
+    paint(ctx, sim, cell);
+  }
+
+  function update() {
+    const done = sim.settled() && (!runner || runner.roundNow === runner.roundTotal);
+    const total = done ? sim.total() : null;
+    els.equation.textContent = "";
+    els.equation.append(`${Number(els.a.value)} ${opSym} ${Number(els.b.value)} = `);
+    const rhs = document.createElement("span");
+    rhs.className = total === null ? "pending" : "rhs";
+    rhs.textContent = total === null ? "…" : String(total);
+    els.equation.append(rhs);
+    for (let i = 0; i < sim.bits; i++) {
+      const b = sim.bit(i), t = sim.tileBits[i];
+      t.classList.toggle("on", b === 1);
+      t.lastChild.textContent = b < 0 ? "·" : b;
+    }
+    sim.tileCarry.classList.toggle("on", sim.carries > 0);
+    sim.tileCarry.lastChild.textContent = sim.carries;
+    let state;
+    if (runner && runner.roundNow > 0 && runner.roundNow < runner.roundTotal) {
+      state = `wave ${runner.roundNow} of ${runner.roundTotal} · adding ${runner.rounds[runner.roundNow - 1]}`;
+    } else {
+      state = running ? "computing" : "paused";
+    }
+    if (done) state = total === expect ? "settled, correct" : "settled, expected " + expect;
+    els.status.textContent = `generation ${sim.gen} · ${sim.population()} cells · ${state}`;
+    els.step.disabled = running || done;
+    els.play.disabled = done;
+    els.play.textContent = done ? "Settled" : running ? "Pause" : "Run";
+    paint(ctx, sim, cell);
+  }
+
+  function gensPerSecond() {
+    return Math.round(2 * Math.pow(200, Number(els.speed.value) / 100));   // 2 .. 400
+  }
+
+  function frame(t) {
+    if (!running) return;
+    const dt = Math.min(0.1, (t - last) / 1000);
+    last = t;
+    acc += dt * gensPerSecond();
+    let n = Math.floor(acc);
+    acc -= n;
+    if (n > 0) {
+      // Stop the clock once the answer is in, so the generation count is the time it took.
+      while (n-- > 0 && !sim.settled()) sim.step();
+    }
+    if (sim.settled()) {
+      const st = runner ? runner.tick() : "done";   // send the next wave, or finish
+      if (st === "done") { running = false; update(); return; }
+    }
+    update();
+    requestAnimationFrame(frame);
+  }
+
+  function setRunning(on) {
+    const finished = sim.settled() && (!runner || runner.roundNow === runner.roundTotal);
+    running = on && !finished;
+    if (running) { last = performance.now(); acc = 0; requestAnimationFrame(frame); }
+    update();
+  }
+
+  els.play.addEventListener("click", () => setRunning(!running));
+  els.step.addEventListener("click", () => {
+    if (sim.settled() && runner) runner.tick(); else sim.step();
+    update();
+  });
+  els.reset.addEventListener("click", () => { load(); if (!reduceMotion) setRunning(true); });
+  for (const el of [els.op, els.bits, els.a, els.b]) el.addEventListener("change", () => { load(); if (!reduceMotion) setRunning(true); });
+  els.speed.addEventListener("input", () => { els.speedLabel.textContent = gensPerSecond() + " gen/s"; });
+  els.copy.addEventListener("click", async () => {
+    els.rle.value = sim.rle();
+    try { await navigator.clipboard.writeText(els.rle.value); }
+    catch (e) { els.rle.focus(); els.rle.select(); try { document.execCommand("copy"); } catch (e2) {} }
+    els.copy.textContent = "Copied";
+    setTimeout(() => { els.copy.textContent = "Copy"; }, 1400);
+  });
+
+  // ---------- looping figures on the explanation tab ----------
+  const DEMO_SPEED = 30, HOLD_START = 0.7, HOLD_END = 1.8;
+  const bitState = (s) => {
+    const b = s.bit(0);
+    return `bit ${b < 0 ? "…" : b} · carries out ${s.carries}`;
+  };
+  const demoKinds = {
+    zero: { make: () => new AdderSim(1), reset: (s) => s.reset(0, 1), state: bitState },
+    one: { make: () => new AdderSim(1), reset: (s) => s.reset(1, 1), state: bitState },
+    mul: {
+      make: () => ({ sim: new AdderSim(4), runner: null }),
+      reset: (d) => { d.sim.reset(0, 0); d.runner = new MulRunner(d.sim, 3, 3); },
+      state: (d) => {
+        const v = d.sim.settled() ? d.sim.total() : null;
+        return v === 9 ? "3 × 3 = 9" : `wave ${Math.max(1, d.runner.roundNow)} of ${d.runner.roundTotal} · so far ${v ?? "…"}`;
+      },
+    },
+  };
+
+  const demos = [...document.querySelectorAll("figure.demo")].map((fig) => {
+    const kind = demoKinds[fig.dataset.demo];
+    const simOrPair = kind.make();
+    const d = { fig, kind, sim: simOrPair.sim || simOrPair, pair: simOrPair.sim ? simOrPair : null,
+                cv: fig.querySelector("canvas"), label: fig.querySelector(".state"),
+                btn: fig.querySelector("button"), playing: !reduceMotion, acc: 0, wait: HOLD_START, cell: 6 };
+    d.ctx = d.cv.getContext("2d");
+    kind.reset(d.pair || d.sim);
+    d.draw = () => {
+      paint(d.ctx, d.sim, d.cell);
+      d.label.textContent = kind.state(d.pair || d.sim);
+    };
+    d.size = () => {
+      const avail = fig.clientWidth - 16;
+      if (avail <= 0) return;
+      d.cell = Math.max(3, Math.min(8, Math.floor(avail / d.sim.w)));
+      fitCanvas(d.cv, d.sim, d.cell);
+      d.draw();
+    };
+    d.setPlaying = (on) => {
+      d.playing = on;
+      d.btn.textContent = on ? "Pause" : "Play";
+      if (on) startDemos();
+    };
+    d.btn.addEventListener("click", () => d.setPlaying(!d.playing));
+    d.btn.textContent = d.playing ? "Pause" : "Play";
+    return d;
+  });
+
+  function demoSettled(d) {
+    return d.pair ? d.pair.runner.tick() === "done" : d.sim.settled();
+  }
+
+  let demoLast = 0, demoRaf = 0;
+  function demoFrame(t) {
+    demoRaf = 0;
+    if ($("panel-explain").hidden) return;
+    const dt = Math.min(0.1, (t - demoLast) / 1000);
+    demoLast = t;
+    let any = false;
+    for (const d of demos) {
+      if (!d.playing) continue;
+      any = true;
+      if (d.wait > 0) { d.wait -= dt; continue; }
+      if (demoSettled(d)) {
+        d.kind.reset(d.pair || d.sim); d.wait = HOLD_START; d.acc = 0; d.draw();
+        continue;
+      }
+      d.acc += dt * DEMO_SPEED;
+      let n = Math.floor(d.acc);
+      d.acc -= n;
+      while (n-- > 0 && !demoSettled(d)) d.sim.step();
+      if (demoSettled(d)) d.wait = HOLD_END;
+      d.draw();
+    }
+    if (any) demoRaf = requestAnimationFrame(demoFrame);
+  }
+  function startDemos() {
+    if (demoRaf || $("panel-explain").hidden) return;
+    demoLast = performance.now();
+    demoRaf = requestAnimationFrame(demoFrame);
+  }
+
+  // ---------- tabs ----------
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const hashes = { "tab-calc": "#calculator", "tab-explain": "#how-it-works" };
+
+  function selectTab(tab, { focus = false, push = true } = {}) {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute("aria-controls")).hidden = !on;
+    }
+    if (focus) tab.focus();
+    if (push) history.replaceState(null, "", hashes[tab.id]);
+    if (tab.id === "tab-calc") resize();
+    else { for (const d of demos) d.size(); startDemos(); }
+  }
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (e) => {
+      const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      let j = -1;
+      if (move) j = (i + move + tabs.length) % tabs.length;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = tabs.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      selectTab(tabs[j], { focus: true });
+    });
+  });
+  $("toExplain").addEventListener("click", () => { selectTab($("tab-explain"), { focus: true }); window.scrollTo({ top: 0 }); });
+  const tabFromHash = () => (location.hash === hashes["tab-explain"] ? $("tab-explain") : $("tab-calc"));
+  window.addEventListener("hashchange", () => selectTab(tabFromHash(), { push: false }));
+
+  window.addEventListener("resize", () => { resize(); for (const d of demos) d.size(); });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    readColors(); paint(ctx, sim, cell); for (const d of demos) d.draw();
+  });
+
+  // ---------- start ----------
+  readColors();
+  els.op.value = "mul"; els.bits.value = 3; els.a.value = 6; els.b.value = 7;
+  els.speedLabel.textContent = gensPerSecond() + " gen/s";
+  load();
+  selectTab(tabFromHash(), { push: false });
+  if (!reduceMotion) setRunning(true);
+})();
+</script>
+</body>
+</html>

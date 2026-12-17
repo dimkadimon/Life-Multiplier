@@ -1,0 +1,12 @@
+#C 3 x 3 = 9: the smallest product that carries.
+#C 3 x 3 = 9 on the Life Multiplier: 4 tub-variant CC semi-Snarks
+#C (S. Petrov, 2013), 30 cells per bit, plus one 5-cell glider per partial product.
+#C Low bit on the right. Each block's position is one bit of the running product.
+#C A glider leaving at the far left is the carry out. Press play and wait.
+x = 85, y = 55, rule = B3/S23
+3bo43bo$3b3o41b3o$6bo43bo$5b2o6bo35b2o6bo$12bobo41bobo$13bo43bo2$7b2o4
+2b2o$2o5b2o35b2o5b2o$2o42b2o3$17b2o42b2o$17b2o42b2o2$2b2o42b2o$bobo41b
+obo$bo43bo$2o42b2o2$59b2o$58b2o$60bo10$38bo43bo$36b2o42b2o$37b2o34b2o6
+b2o$72b2o$22b2o42b2o6bo$23bo43bo$23bobo41bobo$24b2o42b2o2$39b2o42b2o$3
+9b2o42b2o3$22b2o42b2o$22b2o5b2o35b2o5b2o$29b2o42b2o2$35bo43bo$34bobo41
+bobo$27b2o6bo35b2o6bo$28bo43bo$25b3o41b3o$25bo43bo!

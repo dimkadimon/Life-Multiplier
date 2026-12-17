@@ -1,0 +1,3 @@
+64/128 rows, failures so far 0, 222s
+128/128 rows, failures so far 0, 592s
+N=7 S=14: 16384/16384 products correct; slowest settle <= 2864 gens; failures: []

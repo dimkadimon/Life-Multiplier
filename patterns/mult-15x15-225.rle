@@ -1,0 +1,20 @@
+#C 15 x 15 = 225: sixteen partial-product gliders.
+#C 15 x 15 = 225 on the Life Multiplier: 8 tub-variant CC semi-Snarks
+#C (S. Petrov, 2013), 30 cells per bit, plus one 5-cell glider per partial product.
+#C Low bit on the right. Each block's position is one bit of the running product.
+#C A glider leaving at the far left is the carry out. Press play and wait.
+x = 369, y = 83, rule = B3/S23
+3bo99bo99bo99bo$3b3o97b3o97b3o97b3o$6bo99bo99bo99bo$5b2o6bo91b2o6bo91b
+2o6bo91b2o6bo$12bobo97bobo97bobo97bobo$13bo99bo99bo99bo2$7b2o98b2o98b2
+o98b2o$2o5b2o91b2o5b2o91b2o5b2o91b2o5b2o$2o98b2o98b2o98b2o3$17b2o98b2o
+98b2o98b2o$17b2o98b2o98b2o98b2o2$2b2o98b2o98b2o98b2o$bobo97bobo97bobo9
+7bobo$bo99bo99bo99bo$2o98b2o98b2o98b2o2$115b2o98b2o98b2o$114b2o98b2o98
+b2o$116bo99bo99bo10$194bo99bo$192b2o98b2o$129b2o62b2o34b2o62b2o34b2o$1
+28b2o98b2o98b2o$130bo99bo99bo10$180bo99bo$178b2o98b2o$179b2o62b2o34b2o
+$242b2o$244bo10$66bo99bo99bo99bo$64b2o98b2o98b2o98b2o$65b2o98b2o90b2o6
+b2o98b2o$256b2o$50b2o98b2o98b2o6bo91b2o$51bo99bo99bo99bo$51bobo97bobo9
+7bobo97bobo$52b2o98b2o98b2o98b2o2$67b2o98b2o98b2o98b2o$67b2o98b2o98b2o
+98b2o3$50b2o98b2o98b2o98b2o$50b2o5b2o91b2o5b2o91b2o5b2o91b2o5b2o$57b2o
+98b2o98b2o98b2o2$63bo99bo99bo99bo$62bobo97bobo97bobo97bobo$55b2o6bo91b
+2o6bo91b2o6bo91b2o6bo$56bo99bo99bo99bo$53b3o97b3o97b3o97b3o$53bo99bo99
+bo99bo!
