@@ -59,7 +59,8 @@ machine-checked exhaustively (below), not proved.
 
 - Every product of two 7-bit numbers as one static pattern: 16,384 of 16,384 correct,
   plus every pair up to 6 × 6 (4,096) and 5 × 5 and below the same way.
-- Dense 8-bit samples including 127 × 127 and 255 × 255.
+- Dense 8-bit samples including 127 × 127 and 255 × 255. An interrupted full 8-bit sweep
+  had cleared 49,152 further products with no failures.
 - The wave schedule used by the site: every pair up to 5 × 5 in a separate
   JavaScript test, plus random 7- and 8-bit products.
 - Every sum up to 5 bits (the adder mode).
