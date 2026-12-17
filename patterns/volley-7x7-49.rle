@@ -1,0 +1,15 @@
+#C 7 x 7 = 49: nine gliders, three fusions.
+#C 7 x 7 = 49 in ONE volley: every partial product is a glider in the air at once.
+#C 6 tub-variant CC semi-Snarks (S. Petrov, 2013), 30 cells per bit. Pairs of
+#C partial products aimed at the same digit meet head-on and fuse into one carry
+#C glider (a 2-into-1 collision, no catalysts). Low bit on the right. Press play.
+x = 99, y = 49, rule = B3/S23
+3bo31bo31bo$3b3o29b3o29b3o$6bo31bo31bo$5b2o6bo23b2o6bo23b2o6bo$12bobo2
+9bobo29bobo$13bo31bo31bo2$7b2o30b2o30b2o$2o5b2o23b2o5b2o23b2o5b2o$2o30
+b2o30b2o3$17b2o30b2o30b2o$17b2o30b2o30b2o2$2b2o30b2o30b2o$bobo29bobo29
+bobo$bo31bo31bo$2o30b2o30b2o3$42bo31bo$42bobo6bo22bobo$42b2o8bo21b2o$3
+4b3o13b3o13b3o$36bo21b2o8bo$32bo2bo22bobo3bo2bo28bo$30b2o26bo3b2o30b2o
+$31b2o30b2o30b2o2$16b2o30b2o30b2o$17bo31bo31bo$17bobo29bobo29bobo$18b2
+o30b2o30b2o2$33b2o30b2o30b2o$33b2o30b2o30b2o3$16b2o30b2o30b2o$16b2o5b2
+o23b2o5b2o23b2o5b2o$23b2o30b2o30b2o2$29bo31bo31bo$28bobo29bobo29bobo$2
+1b2o6bo23b2o6bo23b2o6bo$22bo31bo31bo$19b3o29b3o29b3o$19bo31bo31bo!

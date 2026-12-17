@@ -1,0 +1,12 @@
+#C 3 x 3 = 9: the smallest product that carries, in one volley.
+#C 3 x 3 = 9 in ONE volley: every partial product is a glider in the air at once.
+#C 4 tub-variant CC semi-Snarks (S. Petrov, 2013), 30 cells per bit. Pairs of
+#C partial products aimed at the same digit meet head-on and fuse into one carry
+#C glider (a 2-into-1 collision, no catalysts). Low bit on the right. Press play.
+x = 67, y = 49, rule = B3/S23
+3bo31bo$3b3o29b3o$6bo31bo$5b2o6bo23b2o6bo$12bobo29bobo$13bo31bo2$7b2o3
+0b2o$2o5b2o23b2o5b2o$2o30b2o3$17b2o30b2o$17b2o30b2o2$2b2o30b2o$bobo29b
+obo$bo31bo$2o30b2o3$42bo$42bobo$42b2o$34b3o$36bo$32bo2bo28bo$30b2o30b2
+o$31b2o30b2o2$16b2o30b2o$17bo31bo$17bobo29bobo$18b2o30b2o2$33b2o30b2o$
+33b2o30b2o3$16b2o30b2o$16b2o5b2o23b2o5b2o$23b2o30b2o2$29bo31bo$28bobo2
+9bobo$21b2o6bo23b2o6bo$22bo31bo$19b3o29b3o$19bo31bo!

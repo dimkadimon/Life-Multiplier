@@ -147,7 +147,7 @@
 <main>
   <header>
     <h1>Life Multiplier</h1>
-    <p class="lead">A calculator in Conway's Game of Life that multiplies — and adds — at thirty live cells per result bit. Multiplication is repeated addition, and the machine needs no new parts: only gliders in new places.</p>
+    <p class="lead">A calculator in Conway's Game of Life that multiplies — and adds — at thirty live cells per result bit. Multiplication happens in a single wave of gliders: the partial products fly together, pairs fuse into carries in mid-air, and the blocks settle to the product.</p>
   </header>
 
   <div class="tabs" role="tablist" aria-label="Sections">
@@ -215,9 +215,9 @@
     <div class="prose">
       <h2>The short version</h2>
       <p>The machine is a row of identical 30-cell objects, one per binary digit, exactly like the <a href="https://dimkadimon.github.io/Life-Calculator/">Life Calculator</a> adder. Each holds a 0 or a 1 as the position of a small block. A glider flips a digit; when a 1 flips back to 0 it fires a glider at the next digit, which is the carry.</p>
-      <p>Multiplication needs no new parts. Multiplying by B is adding A once for every 1 in B, shifted over each time:</p>
+      <p>Multiplying by B means adding A once for every 1-bit of B, shifted over each time:</p>
       <p class="mono">6 × 7 = 6 + 12 + 24 = 42</p>
-      <p>So the calculator sends one wave of gliders per digit of B. The blocks start at 0 and settle to the product.</p>
+      <p>Instead of adding these one after another, the calculator sends them all at once. Every partial product is one glider in the air at the same moment. Where two of them target the same digit, a small gadget folds them in mid-air: two gliders meeting head-on fuse into a single carry glider aimed at the next digit.</p>
 
       <h2>One bit</h2>
       <p>Each digit is a 30-cell still life: two 7-cell eaters, two fixed blocks, a 4-cell tub, and one free block with two resting spots. The free block is the memory and is labelled <strong>0</strong> or <strong>1</strong>. A single glider aimed at it does one of two things.</p>
@@ -240,19 +240,20 @@
       <p>This object is the colour-changing semi-Snark, found by Sergey Petrov in 2013, with its 5-cell boat swapped for a 4-cell tub. A row of them is a ripple-carry adder at 30 cells per bit, with the lowest digit on the right and carries moving left.</p>
 
       <h2>How the multiplication runs</h2>
-      <p>Take 3 × 3. The product 9 needs 4 digits, so the row is 4 bits long. Three is 11 in binary, so B has two 1-digits and the calculator sends two waves:</p>
+      <p>Take 3 × 3. The product 9 needs 4 digits. Three is 11 in binary, so the partial products target digits 0, 1, 1 and 2 — digit 1 twice. The volley is four gliders at once:</p>
       <ol>
-        <li><strong>+3</strong>: gliders at digits 0 and 1. The blocks settle to 3.</li>
-        <li><strong>+6</strong>: gliders at digits 1 and 2. Digit 1 was 1 and flips to 0, sending a carry. The blocks settle to 9.</li>
+        <li>One glider lands on digit 0 and one on digit 2.</li>
+        <li>The two gliders aimed at digit 1 <strong>meet head-on and fuse</strong> into one carry glider, which lands on digit 2 as well.</li>
+        <li>Digit 2 therefore flips twice and passes a carry to digit 3. The blocks settle to 9.</li>
       </ol>
-      <p>Watch it happen below. The label on the block shows what has been added so far.</p>
+      <p>The fusion gadget is just two gliders colliding: no catalysts, nothing left behind. It converts two signals at one digit into one carry at the next, so nothing ever queues in a line. Watch it below.</p>
     </div>
 
     <div class="figs wide">
       <figure class="demo" data-demo="mul">
-        <canvas role="img" aria-label="Animation: 3 times 3 computed as two waves of gliders"></canvas>
+        <canvas role="img" aria-label="Animation: 3 times 3 computed as one volley of gliders"></canvas>
         <div class="fig-bar"><span class="mono state"></span><button type="button">Pause</button></div>
-        <figcaption><strong>3 × 3 = 9 in waves.</strong> First wave +3, then +6. Each wave is one shift-and-add step; the carry from digit 1 builds the 8.</figcaption>
+        <figcaption><strong>3 × 3 = 9 in one volley.</strong> Four gliders fly at once. The pair aimed at digit 1 fuses into a carry in mid-air; the carries ripple through and the product appears.</figcaption>
       </figure>
     </div>
 
@@ -268,12 +269,14 @@
             <tr><td>2 × 2 = 4</td><td class="num">95</td><td>3 bits + 1 glider</td></tr>
             <tr><td>3 × 3 = 9</td><td class="num">140</td><td>4 bits + 4 gliders</td></tr>
             <tr><td>6 × 7 = 42</td><td class="num">210</td><td>6 bits + 6 gliders</td></tr>
+            <tr><td>7 × 7 = 49</td><td class="num">225</td><td>6 bits + 9 gliders</td></tr>
             <tr><td>15 × 15 = 225</td><td class="num">320</td><td>8 bits + 16 gliders</td></tr>
+            <tr><td>21 × 21 = 441</td><td class="num">315</td><td>9 bits + 9 gliders</td></tr>
             <tr><td>63 × 63 = 3969</td><td class="num">540</td><td>12 bits + 36 gliders</td></tr>
           </tbody>
         </table>
       </div>
-      <p>The rule: the row is 30 cells per result bit, plus 5 cells for each partial-product glider. 3 × 3 is the smallest product whose answer needs a real carry.</p>
+      <p>The rule: the row is 30 cells per result bit, plus 5 cells per partial-product glider — a fusion gadget is two gliders, so it costs the same. 3 × 3 is the smallest product whose answer needs a real carry.</p>
 
       <h2>Is it really the smallest?</h2>
       <p>It is the smallest multiplier with real carries found in this search. No lower bound has been proved, and the answer depends on what you accept as multiplying.</p>
@@ -291,19 +294,19 @@
 
       <h2>How it was checked</h2>
       <ul>
-        <li>Every pair of products up to 7 × 7 was simulated as one static pattern: 21,840 of 21,840 correct.</li>
-        <li>Dense 8-bit samples the same way, including 127 × 127 and 255 × 255.</li>
-        <li>The wave schedule used by this page was tested separately on every pair up to 5 bits, plus random 8-bit products.</li>
+        <li>The single-volley multiplier: every product up to 5 × 5 whose digits take at most three partial products — 1,341 products — plus wide samples like 21 × 42 and 63 × 3. All correct.</li>
+        <li>The staggered one-piece patterns: every product of two 7-bit numbers, 21,840 of 21,840 correct, and dense 8-bit samples including 127 × 127 and 255 × 255.</li>
+        <li>The wave fallback for dense operands, and the adder mode: every pair up to 5 bits in a separate JavaScript test.</li>
         <li>Each pattern file was read back and re-run with a second, simpler Life program.</li>
       </ul>
 
       <h2>Run it yourself</h2>
       <p>These pattern files open in <a href="https://golly.sourceforge.io/">Golly</a> or any other Life program. Each is one static pattern: press play and the product appears.</p>
       <ul>
-        <li><a href="patterns/mult-2x2-4.rle">2 × 2</a>, the smallest product</li>
-        <li><a href="patterns/mult-3x3-9.rle">3 × 3</a>, the smallest with a carry</li>
-        <li><a href="patterns/mult-6x7-42.rle">6 × 7</a> and <a href="patterns/mult-15x15-225.rle">15 × 15</a></li>
-        <li><a href="patterns/mult-63x63-3969.rle">63 × 63</a>, the largest single-file example</li>
+        <li><a href="patterns/volley-3x3-9.rle">3 × 3</a>, the smallest product that carries — one volley</li>
+        <li><a href="patterns/volley-6x7-42.rle">6 × 7</a> and <a href="patterns/volley-7x7-49.rle">7 × 7</a>, single volleys</li>
+        <li><a href="patterns/volley-21x21-441.rle">21 × 21</a>, a big volley with three fusions</li>
+        <li><a href="patterns/mult-15x15-225.rle">15 × 15</a> and <a href="patterns/mult-63x63-3969.rle">63 × 63</a>, the staggered layout for dense operands</li>
       </ul>
       <p>The scripts that built and verified everything are in the <a href="https://github.com/dimkadimon/Life-Multiplier">GitHub repository</a>, alongside the pattern files and this site.</p>
 
@@ -347,16 +350,17 @@
   const B0 = [[12,18],[12,19],[13,18],[13,19]];
   const B1 = [[11,16],[11,17],[12,16],[12,17]];
   const GLIDER = [[4,4],[4,6],[5,5],[5,6],[6,5]];
-  const PITCH = 10;                 // stage i sits PITCH cells along; odd stages are flipped vertically
   const LEFT = 12, RIGHT = 4, TOP = 4, BOTTOM = 4;
   const Y_MAX = 26;
   const EXIT = 6;                   // columns [0, EXIT) are the exit zone for overflow gliders
 
   class AdderSim {
-    constructor(bits) {
+    constructor(bits, pitch = 10) {
       this.bits = bits;
-      this.maxX = 20 + PITCH * (bits - 1);
-      this.yMin = bits === 1 ? -12 : -16;
+      this.pitch = pitch;
+      this.dy = 20 - pitch;                    // odd stages flip as y -> dy - y
+      this.maxX = 20 + pitch * (bits - 1);
+      this.yMin = bits === 1 ? -12 : Math.min(-16, this.dy - 26);
       this.w = LEFT + (this.maxX - 2 + 1) + RIGHT;
       this.h = TOP + (Y_MAX - this.yMin + 1) + BOTTOM;
       this.cur = new Uint8Array(this.w * this.h);
@@ -376,8 +380,8 @@
     // Map stage-local cells to grid indices. The whole machine is mirrored so the low bit is on the right.
     place(cells, i) {
       return cells.map(([x, y]) => {
-        if (i % 2) y = PITCH - y;
-        x += i * PITCH;
+        if (i % 2) y = this.dy - y;
+        x += i * this.pitch;
         return (y - this.yMin + TOP) * this.w + (LEFT + this.maxX - x);
       });
     }
@@ -517,8 +521,44 @@
     }
   }
 
+  // The pair-fusion gadget in stage-local coordinates (pitch 16): two gliders meeting
+  // head-on fuse into exactly one carry glider. Placed in stage k+1's frame it folds a
+  // pair of partial products at position k into one carry at position k+1.
+  const GAD = [[-8, 0], [-7, 1], [-6, -1], [-6, 0], [-6, 1], [0, 2], [0, 3], [1, 2], [1, 4], [2, 2]];
+
+  function laneLoad(a, b) {
+    const lanes = {};
+    for (let i = 0; i < 31; i++) if (a >> i & 1)
+      for (let j = 0; j < 31; j++) if (b >> j & 1) {
+        const k = i + j;
+        lanes[k] = (lanes[k] || 0) + 1;
+      }
+    return lanes;
+  }
+
+  function maxLoad(a, b) {
+    return Math.max(0, ...Object.values(laneLoad(a, b)));
+  }
+
+  // Build the single-volley product: every partial product is one glider in the air at
+  // once. Pairs fuse into carries; singles land on the blocks. Works when no position
+  // receives more than 3 partial products; returns false otherwise.
+  function volley(sim, a, b) {
+    if (maxLoad(a, b) > 3 || sim.pitch !== 16) return false;
+    sim.reset(0, 0);
+    const lanes = laneLoad(a, b);
+    for (const kStr of Object.keys(lanes)) {
+      const k = Number(kStr), m = lanes[k];
+      if (m % 2) for (const idx of sim.stages[k].glider) sim.cur[idx] = 1;
+      if (m >= 2 && k + 1 < sim.bits) for (const idx of sim.place(GAD, k + 1)) sim.cur[idx] = 1;
+    }
+    return true;
+  }
+
   root.AdderSim = AdderSim;
   root.MulRunner = MulRunner;
+  root.volley = volley;
+  root.maxLoad = maxLoad;
 })(typeof globalThis !== "undefined" ? globalThis : this);
 </script>
 
@@ -638,13 +678,18 @@
     syncLabels();
     const n = Number(els.bits.value);
     const chainBits = isMul() ? 2 * n : n;
-    if (!sim || sim.bits !== chainBits) sim = new AdderSim(chainBits);
+    const pitch = isMul() ? 16 : 10;
+    if (!sim || sim.bits !== chainBits || sim.pitch !== pitch) sim = new AdderSim(chainBits, pitch);
     clampInputs();
     const a = Number(els.a.value), b = Number(els.b.value);
     expect = isMul() ? a * b : a + b;
     if (isMul()) {
-      sim.reset(0, 0);
-      runner = new MulRunner(sim, a, b);
+      if (volley(sim, a, b)) {
+        runner = null;                 // one wave of gliders: the product forms in a single pass
+      } else {
+        sim.reset(0, 0);
+        runner = new MulRunner(sim, a, b);   // dense operands: fall back to waves
+      }
     } else {
       runner = null;
       sim.reset(a, b);
@@ -698,7 +743,7 @@
     if (runner && runner.roundNow > 0 && runner.roundNow < runner.roundTotal) {
       state = `wave ${runner.roundNow} of ${runner.roundTotal} · adding ${runner.rounds[runner.roundNow - 1]}`;
     } else {
-      state = running ? "computing" : "paused";
+      state = running ? (isMul() && !runner ? "one wave of gliders" : "computing") : "paused";
     }
     if (done) state = total === expect ? "settled, correct" : "settled, expected " + expect;
     els.status.textContent = `generation ${sim.gen} · ${sim.population()} cells · ${state}`;
@@ -764,26 +809,22 @@
     zero: { make: () => new AdderSim(1), reset: (s) => s.reset(0, 1), state: bitState },
     one: { make: () => new AdderSim(1), reset: (s) => s.reset(1, 1), state: bitState },
     mul: {
-      make: () => ({ sim: new AdderSim(4), runner: null }),
-      reset: (d) => { d.sim.reset(0, 0); d.runner = new MulRunner(d.sim, 3, 3); },
-      state: (d) => {
-        const v = d.sim.settled() ? d.sim.total() : null;
-        return v === 9 ? "3 × 3 = 9" : `wave ${Math.max(1, d.runner.roundNow)} of ${d.runner.roundTotal} · so far ${v ?? "…"}`;
-      },
+      make: () => new AdderSim(6, 16),
+      reset: (s) => volley(s, 3, 3),
+      state: (s) => s.settled() ? "3 × 3 = 9" : `one wave · so far ${s.total() ?? "…"}`,
     },
   };
 
   const demos = [...document.querySelectorAll("figure.demo")].map((fig) => {
     const kind = demoKinds[fig.dataset.demo];
-    const simOrPair = kind.make();
-    const d = { fig, kind, sim: simOrPair.sim || simOrPair, pair: simOrPair.sim ? simOrPair : null,
+    const d = { fig, kind, sim: kind.make(),
                 cv: fig.querySelector("canvas"), label: fig.querySelector(".state"),
                 btn: fig.querySelector("button"), playing: !reduceMotion, acc: 0, wait: HOLD_START, cell: 6 };
     d.ctx = d.cv.getContext("2d");
-    kind.reset(d.pair || d.sim);
+    kind.reset(d.sim);
     d.draw = () => {
       paint(d.ctx, d.sim, d.cell);
-      d.label.textContent = kind.state(d.pair || d.sim);
+      d.label.textContent = kind.state(d.sim);
     };
     d.size = () => {
       const avail = fig.clientWidth - 16;
@@ -803,7 +844,7 @@
   });
 
   function demoSettled(d) {
-    return d.pair ? d.pair.runner.tick() === "done" : d.sim.settled();
+    return d.sim.settled();
   }
 
   let demoLast = 0, demoRaf = 0;

@@ -1,0 +1,7 @@
+variant (1, 2, -10): 0 solutions, e.g. []
+variant (2, 2, -10): 0 solutions, e.g. []
+variant (3, 6, -18): 43 solutions, e.g. [(0, 4, 0), (0, 4, 1), (0, 4, 2)]
+variant (1, 7, -18): 0 solutions, e.g. []
+variant (1, 7, -10): 0 solutions, e.g. []
+variant (2, 7, -18): 0 solutions, e.g. []
+variant (2, 7, -10): 0 solutions, e.g. []
